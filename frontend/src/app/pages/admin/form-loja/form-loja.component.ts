@@ -4,6 +4,7 @@ import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { ApiService } from '../../../services/api.service';
 import { Feira } from '../../../models/feira.interface';
 import { Loja, IProdutoFoto, IItinerarioParada } from '../../../models/loja.interface';
+import { extrairImagensDoClipboard, extrairImagensDoDragDrop } from '../../../utils/clipboard-image.util';
 
 interface DiaSemanaItem {
   label: string;
@@ -16,7 +17,8 @@ interface DiaSemanaItem {
   imports: [ReactiveFormsModule, FormsModule, RouterModule],
   templateUrl: './form-loja.component.html',
   host: {
-    class: 'flex flex-col flex-1 min-h-0'
+    class: 'flex flex-col flex-1 min-h-0',
+    '(window:paste)': 'onWindowPaste($event)'
   }
 })
 export class FormLojaComponent implements OnInit {
@@ -34,6 +36,8 @@ export class FormLojaComponent implements OnInit {
 
   fotoFile: File | null = null;
   fotoPreview: string | null = null;
+  arrastandoFotoPrincipal: boolean = false;
+  arrastandoGaleria: boolean = false;
 
   lojaDuplicadaNome: string | null = null;
 
@@ -254,15 +258,58 @@ export class FormLojaComponent implements OnInit {
   onFileSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
     if (input.files && input.files[0]) {
-      const file = input.files[0];
-      this.fotoFile = file;
-
-      const reader = new FileReader();
-      reader.onload = () => {
-        this.fotoPreview = reader.result as string;
-      };
-      reader.readAsDataURL(file);
+      this.processarFotoPrincipal(input.files[0]);
     }
+  }
+
+  onWindowPaste(event: ClipboardEvent): void {
+    const imagens = extrairImagensDoClipboard(event);
+    if (imagens.length === 0) return;
+
+    event.preventDefault();
+    this.processarFotoPrincipal(imagens[0]);
+  }
+
+  onPasteFotoLoja(event: ClipboardEvent): void {
+    const imagens = extrairImagensDoClipboard(event);
+    if (imagens.length === 0) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+    this.processarFotoPrincipal(imagens[0]);
+  }
+
+  onDragOverFotoLoja(event: DragEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.arrastandoFotoPrincipal = true;
+  }
+
+  onDragLeaveFotoLoja(event: DragEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.arrastandoFotoPrincipal = false;
+  }
+
+  onDropFotoLoja(event: DragEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.arrastandoFotoPrincipal = false;
+
+    const imagens = extrairImagensDoDragDrop(event);
+    if (imagens.length === 0) return;
+
+    this.processarFotoPrincipal(imagens[0]);
+  }
+
+  private processarFotoPrincipal(file: File): void {
+    this.fotoFile = file;
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      this.fotoPreview = reader.result as string;
+    };
+    reader.readAsDataURL(file);
   }
 
   removerFoto(): void {
@@ -386,12 +433,56 @@ export class FormLojaComponent implements OnInit {
 
   onGaleriaSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
-    if (!input.files || input.files.length === 0 || !this.lojaId) return;
+    if (!input.files || input.files.length === 0) return;
 
     const files = Array.from(input.files);
+    this.enviarArquivosGaleria(files, input);
+  }
+
+  onPasteGaleria(event: ClipboardEvent): void {
+    if (!this.isEdicao || !this.lojaId || this.uploadingGaleria || this.removendoFotoPublicId) return;
+
+    const imagens = extrairImagensDoClipboard(event);
+    if (imagens.length === 0) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+    this.enviarArquivosGaleria(imagens);
+  }
+
+  onDragOverGaleria(event: DragEvent): void {
+    if (!this.isEdicao || !this.lojaId || this.uploadingGaleria || this.removendoFotoPublicId) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+    this.arrastandoGaleria = true;
+  }
+
+  onDragLeaveGaleria(event: DragEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.arrastandoGaleria = false;
+  }
+
+  onDropGaleria(event: DragEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.arrastandoGaleria = false;
+
+    if (!this.isEdicao || !this.lojaId || this.uploadingGaleria || this.removendoFotoPublicId) return;
+
+    const imagens = extrairImagensDoDragDrop(event);
+    if (imagens.length === 0) return;
+
+    this.enviarArquivosGaleria(imagens);
+  }
+
+  private enviarArquivosGaleria(files: File[], input?: HTMLInputElement): void {
+    if (!this.lojaId || files.length === 0) return;
+
     if (files.length > 6) {
       this.mensagemGaleriaErro = 'Você pode enviar no máximo 6 fotos por vez.';
-      input.value = '';
+      if (input) input.value = '';
       return;
     }
 
@@ -404,7 +495,7 @@ export class FormLojaComponent implements OnInit {
         this.galeria = lojaAtualizada.galeria ?? [];
         this.uploadingGaleria = false;
         this.mensagemGaleriaSucesso = `${files.length} foto(s) adicionada(s) à galeria com sucesso!`;
-        input.value = '';
+        if (input) input.value = '';
         setTimeout(() => {
           this.mensagemGaleriaSucesso = null;
         }, 3000);
@@ -413,7 +504,7 @@ export class FormLojaComponent implements OnInit {
         console.error('Erro ao enviar fotos para a galeria', err);
         this.uploadingGaleria = false;
         this.mensagemGaleriaErro = err?.error?.erro || 'Erro ao enviar fotos para a galeria. Tente novamente.';
-        input.value = '';
+        if (input) input.value = '';
       }
     });
   }
