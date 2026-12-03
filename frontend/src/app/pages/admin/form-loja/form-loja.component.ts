@@ -5,6 +5,7 @@ import { ApiService } from '../../../services/api.service';
 import { Feira } from '../../../models/feira.interface';
 import { Loja, IProdutoFoto, IItinerarioParada } from '../../../models/loja.interface';
 import { extrairImagensDoClipboard, extrairImagensDoDragDrop } from '../../../utils/clipboard-image.util';
+import { CATEGORIAS_LOJA, CategoriaLojaOption } from '../../../constants/categorias-loja.constant';
 
 interface DiaSemanaItem {
   label: string;
@@ -50,6 +51,8 @@ export class FormLojaComponent implements OnInit {
 
   feiras: Feira[] = [];
   feiraSelecionada: Feira | null = null;
+
+  readonly categoriasDisponiveis: readonly CategoriaLojaOption[] = CATEGORIAS_LOJA;
 
   readonly todosDiasSemana: DiaSemanaItem[] = [
     { label: 'Dom', valor: 0 },
@@ -321,6 +324,17 @@ export class FormLojaComponent implements OnInit {
   get fotoTamanhoFormatado(): string {
     if (!this.fotoFile) return '';
     return `${Math.round(this.fotoFile.size / 1024)} KB`;
+  }
+
+  /**
+   * Preserva no select uma categoria antiga (digitada manualmente antes da padronização)
+   * para evitar perda de dado ao editar lojas já cadastradas.
+   */
+  get categoriaLegadaAtual(): string | null {
+    const atual = this.form.controls.categoria.value?.trim();
+    if (!atual) return null;
+    const existeNoCatalogo = this.categoriasDisponiveis.some((cat) => cat.valor === atual);
+    return existeNoCatalogo ? null : atual;
   }
 
   adicionarParadaItinerario(): void {

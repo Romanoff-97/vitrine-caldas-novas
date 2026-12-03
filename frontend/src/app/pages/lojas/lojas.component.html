@@ -62,9 +62,10 @@
   <!-- Barra de Busca (RF06) -->
   <div class="relative">
     <input type="search" aria-label="Buscar lojas ou produtos" placeholder="Buscar lojas ou produtos..."
-      (keyup)="filtrarLojas($event)"
+      [value]="termoBusca" (input)="filtrarLojas($event)"
       class="w-full py-3 px-4 rounded-xl text-gray-800 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-emerald-300">
-    <svg class="w-5 h-5 absolute right-4 top-3.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <svg class="w-5 h-5 absolute right-4 top-3.5 text-gray-400 pointer-events-none" fill="none" stroke="currentColor"
+      viewBox="0 0 24 24" aria-hidden="true">
       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
         d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
     </svg>
@@ -75,6 +76,40 @@
   @if (loading) {
   <p class="text-gray-500 text-center py-6" aria-live="polite">Carregando lojas...</p>
   } @else {
+  @if (categoriasDisponiveis.length > 1) {
+  <nav aria-label="Filtrar lojas por categoria" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 shrink-0">
+    <button type="button" (click)="selecionarCategoria('')" [attr.aria-pressed]="categoriaSelecionada === ''"
+      class="px-3.5 py-2 rounded-full text-xs font-bold border whitespace-nowrap transition-all cursor-pointer shrink-0 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+      [class.bg-emerald-600]="categoriaSelecionada === ''"
+      [class.text-white]="categoriaSelecionada === ''"
+      [class.border-emerald-600]="categoriaSelecionada === ''"
+      [class.shadow-xs]="categoriaSelecionada === ''"
+      [class.bg-white]="categoriaSelecionada !== ''"
+      [class.text-slate-700]="categoriaSelecionada !== ''"
+      [class.border-slate-200]="categoriaSelecionada !== ''"
+      [class.hover:border-emerald-400]="categoriaSelecionada !== ''">
+      Todas ({{ lojas.length }})
+    </button>
+
+    @for (cat of categoriasDisponiveis; track $index) {
+    <button type="button" (click)="selecionarCategoria(cat.valor)"
+      [attr.aria-pressed]="categoriaSelecionada === cat.valor"
+      class="px-3.5 py-2 rounded-full text-xs font-bold border whitespace-nowrap transition-all cursor-pointer shrink-0 flex items-center gap-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+      [class.bg-emerald-600]="categoriaSelecionada === cat.valor"
+      [class.text-white]="categoriaSelecionada === cat.valor"
+      [class.border-emerald-600]="categoriaSelecionada === cat.valor"
+      [class.shadow-xs]="categoriaSelecionada === cat.valor"
+      [class.bg-white]="categoriaSelecionada !== cat.valor"
+      [class.text-slate-700]="categoriaSelecionada !== cat.valor"
+      [class.border-slate-200]="categoriaSelecionada !== cat.valor"
+      [class.hover:border-emerald-400]="categoriaSelecionada !== cat.valor">
+      <span aria-hidden="true">{{ cat.icone }}</span>
+      <span>{{ cat.label }}</span>
+    </button>
+    }
+  </nav>
+  }
+
   @for (loja of lojasFiltradas; track $index) {
   <article
     class="bg-white p-4 md:p-5 rounded-2xl shadow-sm border border-gray-100 flex flex-col gap-3 hover:shadow-md transition-shadow">
@@ -164,7 +199,15 @@
     </div>
   </article>
   } @empty {
-  <p class="text-gray-500 text-center py-6" aria-live="polite">Nenhuma loja encontrada.</p>
+  <div class="text-center py-8 flex flex-col items-center gap-3" aria-live="polite">
+    <p class="text-gray-500 text-sm">Nenhuma loja encontrada com os filtros atuais.</p>
+    @if (termoBusca || categoriaSelecionada) {
+    <button type="button" (click)="limparFiltros()"
+      class="px-4 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-emerald-500">
+      Limpar filtros
+    </button>
+    }
+  </div>
   }
   }
 </section>

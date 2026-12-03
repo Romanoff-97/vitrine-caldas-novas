@@ -3,6 +3,12 @@ import { ActivatedRoute, RouterModule } from '@angular/router';
 import { ApiService } from '../../services/api.service';
 import { Loja } from '../../models/loja.interface';
 import { Feira } from '../../models/feira.interface';
+import {
+  CATEGORIAS_LOJA,
+  CategoriaLojaOption,
+  normalizarTextoBusca,
+  obterIconeCategoria
+} from '../../constants/categorias-loja.constant';
 
 @Component({
   selector: 'app-lojas',
@@ -17,6 +23,9 @@ export class LojasComponent implements OnInit {
   feira: Feira | null = null;
   lojas: Loja[] = [];
   lojasFiltradas: Loja[] = [];
+  categoriasDisponiveis: CategoriaLojaOption[] = [];
+  termoBusca: string = '';
+  categoriaSelecionada: string = '';
   public loading: boolean = true;
 
   private apiService = inject(ApiService);
@@ -39,7 +48,8 @@ export class LojasComponent implements OnInit {
       this.apiService.getLojasPorFeira(feiraId).subscribe({
         next: (dados) => {
           this.lojas = dados;
-          this.lojasFiltradas = dados; // Iniciam iguais
+          this.atualizarCategoriasDisponiveis();
+          this.aplicarFiltros();
         },
         error: (err) => {
           console.error('Erro ao buscar lojas', err);
@@ -53,13 +63,68 @@ export class LojasComponent implements OnInit {
   }
 
   // Implementação do RF06 de forma ultrarrápida (pesquisa direto na memória da tela)
-  filtrarLojas(evento: Event) {
-    const termo = (evento.target as HTMLInputElement).value.toLowerCase();
-    this.lojasFiltradas = this.lojas.filter(loja =>
-      loja.nome.toLowerCase().includes(termo) ||
-      loja.categoria.toLowerCase().includes(termo) ||
-      loja.descricao.toLowerCase().includes(termo)
-    );
+  filtrarLojas(evento: Event): void {
+    this.termoBusca = (evento.target as HTMLInputElement).value;
+    this.aplicarFiltros();
+  }
+
+  selecionarCategoria(valorCategoria: string): void {
+    this.categoriaSelecionada = this.categoriaSelecionada === valorCategoria ? '' : valorCategoria;
+    this.aplicarFiltros();
+  }
+
+  limparFiltros(): void {
+    this.termoBusca = '';
+    this.categoriaSelecionada = '';
+    this.aplicarFiltros();
+  }
+
+  private atualizarCategoriasDisponiveis(): void {
+    const mapaCategorias = new Map<string, CategoriaLojaOption>();
+
+    // Primeiro adiciona na ordem oficial do catálogo as categorias que existem nas lojas carregadas
+    for (const catPadrao of CATEGORIAS_LOJA) {
+      const chave = normalizarTextoBusca(catPadrao.valor);
+      const existeNaFeira = this.lojas.some(
+        (loja) => normalizarTextoBusca(loja.categoria) === chave
+      );
+      if (existeNaFeira) {
+        mapaCategorias.set(chave, catPadrao);
+      }
+    }
+
+    // Garante compatibilidade com eventuais categorias antigas fora do catálogo padrão
+    for (const loja of this.lojas) {
+      const valorBruto = loja.categoria?.trim();
+      if (!valorBruto) continue;
+      const chave = normalizarTextoBusca(valorBruto);
+      if (!mapaCategorias.has(chave)) {
+        mapaCategorias.set(chave, {
+          valor: valorBruto,
+          label: valorBruto,
+          icone: obterIconeCategoria(valorBruto)
+        });
+      }
+    }
+
+    this.categoriasDisponiveis = Array.from(mapaCategorias.values());
+  }
+
+  private aplicarFiltros(): void {
+    const termo = normalizarTextoBusca(this.termoBusca);
+    const categoriaAtiva = normalizarTextoBusca(this.categoriaSelecionada);
+
+    this.lojasFiltradas = this.lojas.filter((loja) => {
+      const correspondeCategoria = !categoriaAtiva ||
+        normalizarTextoBusca(loja.categoria) === categoriaAtiva;
+
+      if (!correspondeCategoria) return false;
+      if (!termo) return true;
+
+      return normalizarTextoBusca(loja.nome).includes(termo) ||
+        normalizarTextoBusca(loja.categoria).includes(termo) ||
+        normalizarTextoBusca(loja.descricao).includes(termo);
+    });
   }
 
   abrirWhatsApp(numero: string, nomeLoja: string) {
