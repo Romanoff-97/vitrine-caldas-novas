@@ -3,4 +3,4 @@ Allow: /
 Disallow: /admin
 Disallow: /admin/*
 
-Sitemap: https://vitrine-cn-backend.onrender.com/api/sitemap.xml
+Sitemap: https://vitrinecn.pedehub.com.br/sitemap.xml
