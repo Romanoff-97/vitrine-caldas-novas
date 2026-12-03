@@ -44,7 +44,7 @@ export interface ILoja extends Document {
 const LojaSchema: Schema = new Schema(
   {
     nome: { type: String, required: true },
-    slug: { type: String, required: false, unique: true, sparse: true, trim: true, lowercase: true },
+    slug: { type: String, required: false, trim: true, lowercase: true },
     categoria: { type: String, required: true },
     descricao: { type: String, required: true },
     whatsapp: { type: String, required: true },
@@ -80,5 +80,8 @@ const LojaSchema: Schema = new Schema(
     timestamps: true 
   }
 );
+
+// Permite que o mesmo slug (ex: 'acaragi') seja usado pela mesma loja em feiras diferentes
+LojaSchema.index({ feira: 1, slug: 1 }, { unique: true, sparse: true });
 
 export default mongoose.model<ILoja>('Loja', LojaSchema);

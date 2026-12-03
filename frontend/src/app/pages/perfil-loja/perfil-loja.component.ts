@@ -35,17 +35,22 @@ export class PerfilLojaComponent implements OnInit {
   private seoService = inject(SeoService);
 
   ngOnInit(): void {
+    const feiraId = this.route.snapshot.paramMap.get('feiraId');
     const lojaId = this.route.snapshot.paramMap.get('id');
     if (lojaId) {
-      this.carregarLoja(lojaId);
+      this.carregarLoja(lojaId, feiraId);
     } else {
       this.erro = 'Identificador da loja não informado.';
       this.loading = false;
     }
   }
 
-  private carregarLoja(id: string): void {
-    this.apiService.getLojaPorId(id).subscribe({
+  private carregarLoja(id: string, feiraId?: string | null): void {
+    const requisicao$ = feiraId
+      ? this.apiService.getLojaPorFeiraESlug(feiraId, id)
+      : this.apiService.getLojaPorId(id);
+
+    requisicao$.subscribe({
       next: (dados: Loja) => {
         this.loja = dados;
         this.registrarMetrica('visualizacao');
@@ -76,8 +81,8 @@ export class PerfilLojaComponent implements OnInit {
 
   public obterIdFeira(feira: string | Feira | undefined): string | null {
     if (!feira) return null;
-    if (typeof feira === 'object' && '_id' in feira) {
-      return feira._id;
+    if (typeof feira === 'object') {
+      return feira.slug || feira._id || null;
     }
     if (typeof feira === 'string') {
       return feira;

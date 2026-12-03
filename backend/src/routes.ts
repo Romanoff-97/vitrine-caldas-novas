@@ -33,6 +33,7 @@ router.post('/admin/verificar-chave', (req: Request, res: Response): void => {
 
 // Rotas de Feiras (GET público, POST/PUT/DELETE protegidos)
 router.get('/feiras', feiraController.listar);
+router.get('/feiras/:feiraId/lojas/:lojaId', lojaController.obterPorFeiraESlug);
 router.get('/feiras/:id', feiraController.obterPorId);
 router.put('/feiras/:id', authMiddleware, feiraController.atualizar);
 router.post('/feiras', authMiddleware, feiraController.criar);

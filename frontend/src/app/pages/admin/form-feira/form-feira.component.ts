@@ -43,6 +43,7 @@ export class FormFeiraComponent implements OnInit {
 
   form = this.fb.group({
     nome: ['', [Validators.required, Validators.minLength(3)]],
+    slug: [''],
     localizacao: ['', [Validators.required, Validators.minLength(3)]],
     mapsUrl: [''],
     horarioFuncionamento: [''],
@@ -66,6 +67,7 @@ export class FormFeiraComponent implements OnInit {
       next: (feira: Feira) => {
         this.form.patchValue({
           nome: feira.nome,
+          slug: feira.slug ?? '',
           localizacao: feira.localizacao,
           mapsUrl: feira.mapsUrl ?? '',
           horarioFuncionamento: feira.horarioFuncionamento ?? '',
@@ -147,6 +149,7 @@ export class FormFeiraComponent implements OnInit {
 
     const payload: Partial<Feira> = {
       nome: this.form.value.nome!.trim(),
+      slug: this.form.value.slug?.trim() || undefined,
       localizacao: this.form.value.localizacao!.trim(),
       mapsUrl: this.form.value.mapsUrl?.trim() || undefined,
       horarioFuncionamento: this.form.value.horarioFuncionamento?.trim() || undefined,

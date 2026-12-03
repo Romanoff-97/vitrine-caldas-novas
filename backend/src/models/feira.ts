@@ -3,6 +3,7 @@ import mongoose, { Schema, type Document } from 'mongoose';
 // 1. Tipagem Forte (Interface)
 export interface IFeira extends Document {
   nome: string;
+  slug?: string;
   diasFuncionamento: number[];
   localizacao: string;
   mapsUrl?: string;
@@ -14,6 +15,7 @@ export interface IFeira extends Document {
 const FeiraSchema: Schema = new Schema(
   {
     nome: { type: String, required: true },
+    slug: { type: String, required: false, unique: true, sparse: true, trim: true, lowercase: true },
     // Array de números representando os dias da semana (0=Dom a 6=Sáb)
     diasFuncionamento: { type: [Number], required: true },
     localizacao: { type: String, required: true },

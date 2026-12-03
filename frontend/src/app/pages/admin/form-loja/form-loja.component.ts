@@ -591,8 +591,9 @@ export class FormLojaComponent implements OnInit {
 
   get linkPublicoPreview(): string {
     const slugOuId = this.form.controls.slug.value?.trim() || this.lojaId || '';
-    if (!slugOuId) return '';
-    return `${window.location.origin}/loja/${slugOuId}`;
+    const feiraSlugOuId = this.feiraSelecionada?.slug || this.feiraSelecionada?._id || this.form.controls.feira.value || '';
+    if (!slugOuId || !feiraSlugOuId) return '';
+    return `${window.location.origin}/feira/${feiraSlugOuId}/${slugOuId}`;
   }
 
   copiarLinkLoja(): void {

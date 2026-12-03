@@ -13,26 +13,30 @@ export class SitemapV1Controller {
       const baseUrl = (process.env.SITE_URL || SITE_URL_PADRAO).replace(/\/+$/, '');
 
       const [feiras, lojas] = await Promise.all([
-        Feira.find({ ativa: { $ne: false } }).select('_id updatedAt').lean(),
-        Loja.find().select('_id slug updatedAt').lean()
+        Feira.find({ ativa: { $ne: false } }).select('_id slug updatedAt').lean(),
+        Loja.find().select('_id slug feira updatedAt').lean()
       ]);
 
+      const mapaFeirasSlug = new Map<string, string>();
       const urls: string[] = [
         this.montarEntradaUrl(`${baseUrl}/`, new Date().toISOString(), 'daily', '1.0')
       ];
 
       for (const feira of feiras) {
+        const feiraIdentificador = feira.slug || String(feira._id);
+        mapaFeirasSlug.set(String(feira._id), feiraIdentificador);
         const ultimaModificacao = this.formatarDataIso((feira as { updatedAt?: Date }).updatedAt);
         urls.push(
-          this.montarEntradaUrl(`${baseUrl}/feira/${feira._id}`, ultimaModificacao, 'daily', '0.8')
+          this.montarEntradaUrl(`${baseUrl}/feira/${feiraIdentificador}`, ultimaModificacao, 'daily', '0.8')
         );
       }
 
       for (const loja of lojas) {
-        const identificador = loja.slug || String(loja._id);
+        const lojaIdentificador = loja.slug || String(loja._id);
+        const feiraIdentificador = mapaFeirasSlug.get(String(loja.feira)) || String(loja.feira);
         const ultimaModificacao = this.formatarDataIso((loja as { updatedAt?: Date }).updatedAt);
         urls.push(
-          this.montarEntradaUrl(`${baseUrl}/loja/${identificador}`, ultimaModificacao, 'weekly', '0.9')
+          this.montarEntradaUrl(`${baseUrl}/feira/${feiraIdentificador}/${lojaIdentificador}`, ultimaModificacao, 'weekly', '0.9')
         );
       }
 

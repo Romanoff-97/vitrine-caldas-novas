@@ -5,8 +5,10 @@ import { CloudinaryService } from './cloudinary.service';
 import { gerarSlug } from '../utils/slug.util';
 
 export class LojaV1Service {
-  public async listarLojasPorFeira(feiraId: string): Promise<ILoja[]> {
-    return await Loja.find({ feira: new Types.ObjectId(feiraId) });
+  public async listarLojasPorFeira(feiraIdOuSlug: string): Promise<ILoja[]> {
+    const feiraObjectId = await this.resolverFeiraObjectId(feiraIdOuSlug);
+    if (!feiraObjectId) return [];
+    return await Loja.find({ feira: feiraObjectId });
   }
 
   // requisito RF06 (Filtro de busca global)
@@ -40,7 +42,7 @@ export class LojaV1Service {
     }
 
     const baseSlug = dados.slug?.trim() || dados.nome || 'loja';
-    dados.slug = await this.gerarSlugUnico(baseSlug);
+    dados.slug = await this.gerarSlugUnico(baseSlug, String(feira._id));
 
     const loja = new Loja(dados);
     return await loja.save();
@@ -76,9 +78,9 @@ export class LojaV1Service {
 
     if (dados.slug !== undefined) {
       const baseSlug = dados.slug.trim() || dados.nome || lojaExistente.nome;
-      dados.slug = await this.gerarSlugUnico(baseSlug, id);
+      dados.slug = await this.gerarSlugUnico(baseSlug, String(feira._id), id);
     } else if (!lojaExistente.slug) {
-      dados.slug = await this.gerarSlugUnico(dados.nome || lojaExistente.nome, id);
+      dados.slug = await this.gerarSlugUnico(dados.nome || lojaExistente.nome, String(feira._id), id);
     }
 
     return await Loja.findByIdAndUpdate(id, dados, { new: true }).populate('feira');
@@ -89,6 +91,28 @@ export class LojaV1Service {
       return await Loja.findById(idOuSlug).populate('feira');
     }
     return await Loja.findOne({ slug: idOuSlug.toLowerCase().trim() }).populate('feira');
+  }
+
+  public async buscarPorFeiraESlug(feiraIdOuSlug: string, lojaSlugOuId: string): Promise<ILoja | null> {
+    const feiraObjectId = await this.resolverFeiraObjectId(feiraIdOuSlug);
+    if (!feiraObjectId) return null;
+
+    if (Types.ObjectId.isValid(lojaSlugOuId)) {
+      return await Loja.findOne({ _id: new Types.ObjectId(lojaSlugOuId), feira: feiraObjectId }).populate('feira');
+    }
+
+    return await Loja.findOne({
+      feira: feiraObjectId,
+      slug: lojaSlugOuId.toLowerCase().trim()
+    }).populate('feira');
+  }
+
+  private async resolverFeiraObjectId(feiraIdOuSlug: string): Promise<Types.ObjectId | null> {
+    if (Types.ObjectId.isValid(feiraIdOuSlug)) {
+      return new Types.ObjectId(feiraIdOuSlug);
+    }
+    const feira = await Feira.findOne({ slug: feiraIdOuSlug.toLowerCase().trim() }).select('_id').lean();
+    return feira ? (feira._id as Types.ObjectId) : null;
   }
 
   public async registrarMetrica(idOuSlug: string, tipo: TipoMetricaLoja): Promise<boolean> {
@@ -110,13 +134,16 @@ export class LojaV1Service {
     return Boolean(atualizada);
   }
 
-  private async gerarSlugUnico(baseTexto: string, ignorarLojaId?: string): Promise<string> {
+  private async gerarSlugUnico(baseTexto: string, feiraId: string, ignorarLojaId?: string): Promise<string> {
     const slugBase = gerarSlug(baseTexto) || 'loja';
     let candidato = slugBase;
     let contador = 2;
 
     while (true) {
-      const filtro: Record<string, unknown> = { slug: candidato };
+      const filtro: Record<string, unknown> = {
+        feira: new Types.ObjectId(feiraId),
+        slug: candidato
+      };
       if (ignorarLojaId && Types.ObjectId.isValid(ignorarLojaId)) {
         filtro['_id'] = { $ne: new Types.ObjectId(ignorarLojaId) };
       }

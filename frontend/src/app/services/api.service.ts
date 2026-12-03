@@ -88,6 +88,10 @@ export class ApiService {
     return this.http.get<Loja>(`${this.apiUrl}/lojas/${lojaId}`);
   }
 
+  getLojaPorFeiraESlug(feiraIdOuSlug: string, lojaIdOuSlug: string): Observable<Loja> {
+    return this.http.get<Loja>(`${this.apiUrl}/feiras/${feiraIdOuSlug}/lojas/${lojaIdOuSlug}`);
+  }
+
   criarLoja(dados: FormData | Partial<Loja>): Observable<Loja> {
     return this.http.post<Loja>(`${this.apiUrl}/lojas`, dados, {
       headers: this.obterHeadersAutenticados()

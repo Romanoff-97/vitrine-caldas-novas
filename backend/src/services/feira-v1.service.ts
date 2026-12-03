@@ -1,6 +1,8 @@
 import Feira, { type IFeira } from '../models/feira';
 import Loja from '../models/loja';
+import { Types } from 'mongoose';
 import { CloudinaryService } from './cloudinary.service';
+import { gerarSlug } from '../utils/slug.util';
 
 export interface IFiltroListarFeiras {
   todas?: string;
@@ -21,12 +23,18 @@ export class FeiraV1Service {
   }
 
   public async criarFeira(dados: Partial<IFeira>): Promise<IFeira> {
+    const baseSlug = dados.slug?.trim() || dados.nome || 'feira';
+    dados.slug = await this.gerarSlugUnico(baseSlug);
+
     const feira = new Feira(dados);
     return await feira.save();
   }
 
-  public async buscarPorId(id: string): Promise<IFeira | null> {
-    return await Feira.findById(id);
+  public async buscarPorId(idOuSlug: string): Promise<IFeira | null> {
+    if (Types.ObjectId.isValid(idOuSlug)) {
+      return await Feira.findById(idOuSlug);
+    }
+    return await Feira.findOne({ slug: idOuSlug.toLowerCase().trim() });
   }
 
   public async atualizarFeira(id: string, dados: Partial<IFeira>): Promise<IFeira | null> {
@@ -39,7 +47,35 @@ export class FeiraV1Service {
       await CloudinaryService.excluirImagem((feiraExistente as any).imagemUrl);
     }
 
+    if (dados.slug !== undefined) {
+      const baseSlug = dados.slug.trim() || dados.nome || feiraExistente.nome;
+      dados.slug = await this.gerarSlugUnico(baseSlug, id);
+    } else if (!feiraExistente.slug) {
+      dados.slug = await this.gerarSlugUnico(dados.nome || feiraExistente.nome, id);
+    }
+
     return await Feira.findByIdAndUpdate(id, dados, { new: true });
+  }
+
+  private async gerarSlugUnico(baseTexto: string, ignorarFeiraId?: string): Promise<string> {
+    const slugBase = gerarSlug(baseTexto) || 'feira';
+    let candidato = slugBase;
+    let contador = 2;
+
+    while (true) {
+      const filtro: Record<string, unknown> = { slug: candidato };
+      if (ignorarFeiraId && Types.ObjectId.isValid(ignorarFeiraId)) {
+        filtro['_id'] = { $ne: new Types.ObjectId(ignorarFeiraId) };
+      }
+
+      const existente = await Feira.exists(filtro);
+      if (!existente) {
+        return candidato;
+      }
+
+      candidato = `${slugBase}-${contador}`;
+      contador += 1;
+    }
   }
 
   public async excluirFeira(id: string): Promise<boolean> {

@@ -16,6 +16,7 @@ export const routes: Routes = [
     children: [
       { path: '', component: HomeComponent },
       { path: 'feira/:id', component: LojasComponent },
+      { path: 'feira/:feiraId/:id', component: PerfilLojaComponent },
       { path: 'loja/:id', component: PerfilLojaComponent },
       { path: 'admin/login', component: AdminLoginComponent },
       { path: 'admin', component: AdminDashboardComponent, canActivate: [adminAuthGuard] },
