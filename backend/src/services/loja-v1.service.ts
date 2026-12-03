@@ -1,7 +1,8 @@
-import Loja, { type ILoja, type IProdutoFoto } from '../models/loja';
+import Loja, { type ILoja, type IProdutoFoto, type TipoMetricaLoja } from '../models/loja';
 import Feira from '../models/feira';
 import { Types } from 'mongoose';
 import { CloudinaryService } from './cloudinary.service';
+import { gerarSlug } from '../utils/slug.util';
 
 export class LojaV1Service {
   public async listarLojasPorFeira(feiraId: string): Promise<ILoja[]> {
@@ -38,6 +39,9 @@ export class LojaV1Service {
       }
     }
 
+    const baseSlug = dados.slug?.trim() || dados.nome || 'loja';
+    dados.slug = await this.gerarSlugUnico(baseSlug);
+
     const loja = new Loja(dados);
     return await loja.save();
   }
@@ -70,11 +74,61 @@ export class LojaV1Service {
       await CloudinaryService.excluirImagem(lojaExistente.imagemUrl);
     }
 
+    if (dados.slug !== undefined) {
+      const baseSlug = dados.slug.trim() || dados.nome || lojaExistente.nome;
+      dados.slug = await this.gerarSlugUnico(baseSlug, id);
+    } else if (!lojaExistente.slug) {
+      dados.slug = await this.gerarSlugUnico(dados.nome || lojaExistente.nome, id);
+    }
+
     return await Loja.findByIdAndUpdate(id, dados, { new: true }).populate('feira');
   }
 
-  public async buscarPorId(id: string): Promise<ILoja | null> {
-    return await Loja.findById(id).populate('feira');
+  public async buscarPorId(idOuSlug: string): Promise<ILoja | null> {
+    if (Types.ObjectId.isValid(idOuSlug)) {
+      return await Loja.findById(idOuSlug).populate('feira');
+    }
+    return await Loja.findOne({ slug: idOuSlug.toLowerCase().trim() }).populate('feira');
+  }
+
+  public async registrarMetrica(idOuSlug: string, tipo: TipoMetricaLoja): Promise<boolean> {
+    const mapaCampos: Readonly<Record<TipoMetricaLoja, string>> = {
+      visualizacao: 'metricas.visualizacoes',
+      whatsapp: 'metricas.cliquesWhatsapp',
+      instagram: 'metricas.cliquesInstagram',
+      maps: 'metricas.cliquesMaps'
+    };
+
+    const campo = mapaCampos[tipo];
+    if (!campo) return false;
+
+    const filtro = Types.ObjectId.isValid(idOuSlug)
+      ? { _id: new Types.ObjectId(idOuSlug) }
+      : { slug: idOuSlug.toLowerCase().trim() };
+
+    const atualizada = await Loja.findOneAndUpdate(filtro, { $inc: { [campo]: 1 } });
+    return Boolean(atualizada);
+  }
+
+  private async gerarSlugUnico(baseTexto: string, ignorarLojaId?: string): Promise<string> {
+    const slugBase = gerarSlug(baseTexto) || 'loja';
+    let candidato = slugBase;
+    let contador = 2;
+
+    while (true) {
+      const filtro: Record<string, unknown> = { slug: candidato };
+      if (ignorarLojaId && Types.ObjectId.isValid(ignorarLojaId)) {
+        filtro['_id'] = { $ne: new Types.ObjectId(ignorarLojaId) };
+      }
+
+      const existente = await Loja.exists(filtro);
+      if (!existente) {
+        return candidato;
+      }
+
+      candidato = `${slugBase}-${contador}`;
+      contador += 1;
+    }
   }
 
   public async adicionarFotosGaleria(

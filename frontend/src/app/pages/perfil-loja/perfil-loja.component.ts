@@ -2,7 +2,8 @@ import { Component, OnInit, inject, HostListener } from '@angular/core';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { ApiService } from '../../services/api.service';
-import { Loja, IItinerarioParada } from '../../models/loja.interface';
+import { SeoService } from '../../services/seo.service';
+import { Loja, IItinerarioParada, TipoMetricaLoja } from '../../models/loja.interface';
 import { Feira } from '../../models/feira.interface';
 import { LinkifyPipe } from '../../pipes/linkify.pipe';
 
@@ -31,6 +32,7 @@ export class PerfilLojaComponent implements OnInit {
 
   private route = inject(ActivatedRoute);
   private apiService = inject(ApiService);
+  private seoService = inject(SeoService);
 
   ngOnInit(): void {
     const lojaId = this.route.snapshot.paramMap.get('id');
@@ -46,6 +48,12 @@ export class PerfilLojaComponent implements OnInit {
     this.apiService.getLojaPorId(id).subscribe({
       next: (dados: Loja) => {
         this.loja = dados;
+        this.registrarMetrica('visualizacao');
+        this.seoService.atualizar({
+          titulo: `${dados.nome} — ${dados.categoria} | Vitrine Caldas Novas`,
+          descricao: dados.descricao,
+          imagem: dados.imagemUrl
+        });
       },
       error: (err: unknown) => {
         console.error('Erro ao buscar perfil da loja', err);
@@ -84,10 +92,17 @@ export class PerfilLojaComponent implements OnInit {
 
   public abrirWhatsApp(numero?: string, nomeLoja?: string): void {
     if (!numero) return;
+    this.registrarMetrica('whatsapp');
     const numLimpo = numero.replace(/\D/g, '');
     const nome = nomeLoja || 'sua loja';
     const texto = encodeURIComponent(`Olá! Vi o perfil da ${nome} na Vitrine Caldas Novas.`);
     window.open(`https://wa.me/55${numLimpo}?text=${texto}`, '_blank');
+  }
+
+  public registrarMetrica(tipo: TipoMetricaLoja): void {
+    const id = this.loja?._id;
+    if (!id) return;
+    this.apiService.registrarMetricaLoja(id, tipo).subscribe({ error: () => {} });
   }
 
   public formatarDias(dias?: number[]): string {

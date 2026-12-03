@@ -1,5 +1,6 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { ApiService } from '../../services/api.service';
+import { SeoService } from '../../services/seo.service';
 import { Feira } from '../../models/feira.interface';
 import { RouterModule } from '@angular/router';
 
@@ -15,9 +16,14 @@ import { RouterModule } from '@angular/router';
 export class HomeComponent implements OnInit {
   feiras: Feira[] = [];
   private apiService = inject(ApiService);
+  private seoService = inject(SeoService);
   public loading: boolean = true;
 
   ngOnInit() {
+    this.seoService.atualizar({
+      titulo: 'Vitrine Caldas Novas — Feiras Livres e Comércio Local',
+      descricao: 'Descubra feiras livres, artesãos, comidas típicas e comércios locais em Caldas Novas - GO.'
+    });
     this.apiService.getFeiras().subscribe({
       next: (dados) => {
         this.feiras = dados.filter(x => x.ativo);

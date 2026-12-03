@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { Feira } from '../models/feira.interface';
-import { Loja } from '../models/loja.interface';
+import { Loja, TipoMetricaLoja } from '../models/loja.interface';
 import { RespostaMensagem } from '../models/resposta-api.interface';
 import { API } from '../utils/api';
 import { AdminAuthService } from './admin-auth.service';
@@ -120,5 +120,9 @@ export class ApiService {
       headers: this.getAuthHeaders(),
       body: { publicId }
     });
+  }
+
+  registrarMetricaLoja(idOuSlug: string, tipo: TipoMetricaLoja): Observable<void> {
+    return this.http.post<void>(`${this.apiUrl}/lojas/${idOuSlug}/metrica`, { tipo });
   }
 }

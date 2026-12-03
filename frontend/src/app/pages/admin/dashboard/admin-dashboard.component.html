@@ -353,6 +353,19 @@
                   }
                   }
                 </div>
+
+                <!-- Métricas de Engajamento da Loja -->
+                <div class="flex items-center gap-2.5 flex-wrap mt-1.5 text-[10px] text-slate-500 font-medium"
+                  aria-label="Métricas de engajamento da loja">
+                  <span title="Visualizações no perfil">👁️ {{ loja.metricas?.visualizacoes ?? 0 }} visitas</span>
+                  <span title="Cliques no WhatsApp">💬 {{ loja.metricas?.cliquesWhatsapp ?? 0 }} WhatsApp</span>
+                  @if (loja.instagram) {
+                  <span title="Cliques no Instagram">📸 {{ loja.metricas?.cliquesInstagram ?? 0 }} Insta</span>
+                  }
+                  @if (loja.itinerario && loja.itinerario.length > 0) {
+                  <span title="Cliques em Como Chegar / Maps">📍 {{ loja.metricas?.cliquesMaps ?? 0 }} Maps</span>
+                  }
+                </div>
               </div>
             </div>
 

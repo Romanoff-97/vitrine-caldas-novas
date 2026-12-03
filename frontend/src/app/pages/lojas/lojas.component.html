@@ -113,7 +113,7 @@
   @for (loja of lojasFiltradas; track $index) {
   <article
     class="bg-white p-4 md:p-5 rounded-2xl shadow-sm border border-gray-100 flex flex-col gap-3 hover:shadow-md transition-shadow">
-    <a [routerLink]="['/loja', loja._id]"
+    <a [routerLink]="['/loja', loja.slug || loja._id]"
       class="flex flex-col gap-3 group focus:outline-none focus:ring-2 focus:ring-emerald-500 rounded-xl cursor-pointer">
       <div class="flex gap-4 items-center">
         <div
@@ -167,7 +167,7 @@
     </a>
 
     <div class="flex items-center gap-2 mt-1">
-      <button (click)="abrirWhatsApp(loja.whatsapp, loja.nome)" [attr.aria-label]="'Falar no WhatsApp com ' + loja.nome"
+      <button (click)="abrirWhatsApp(loja.whatsapp, loja.nome, loja._id)" [attr.aria-label]="'Falar no WhatsApp com ' + loja.nome"
         class="flex-1 bg-green-500 hover:bg-green-600 text-white font-bold py-3 rounded-xl flex items-center
         justify-center gap-2 transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-500
         cursor-pointer">
@@ -188,6 +188,7 @@
 
       @if (loja.instagram) {
       <a [href]="formatarUrlInstagram(loja.instagram)" target="_blank" rel="noopener noreferrer"
+        (click)="registrarCliqueInstagram(loja._id)"
         [attr.aria-label]="'Abrir Instagram de ' + loja.nome" title="Abrir Instagram"
         class="bg-gradient-to-r from-purple-600 via-pink-600 to-rose-500 hover:opacity-95 text-white font-bold p-3 rounded-xl flex items-center justify-center shrink-0 transition-all shadow-2xs hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-pink-500 cursor-pointer">
         <svg class="w-5 h-5 shrink-0" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">

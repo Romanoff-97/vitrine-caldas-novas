@@ -1,5 +1,13 @@
 import type { Request, Response } from 'express';
 import { LojaV1Service } from '../services/loja-v1.service';
+import type { TipoMetricaLoja } from '../models/loja';
+
+const TIPOS_METRICA_VALIDOS: readonly TipoMetricaLoja[] = [
+  'visualizacao',
+  'whatsapp',
+  'instagram',
+  'maps'
+];
 
 export class LojaV1Controller {
   private lojaService: LojaV1Service;
@@ -70,12 +78,17 @@ export class LojaV1Controller {
       ? (req.body.delivery === true || req.body.delivery === 'true')
       : undefined;
 
+    const slug = typeof req.body?.slug === 'string'
+      ? req.body.slug.trim()
+      : undefined;
+
     return {
       ...req.body,
       ...(imagemUrl ? { imagemUrl } : {}),
       ...(diasFuncionamento !== undefined ? { diasFuncionamento } : {}),
       ...(itinerario !== undefined ? { itinerario } : {}),
       ...(galeria !== undefined ? { galeria } : {}),
+      ...(slug !== undefined ? { slug } : {}),
       ...(exibirDelivery !== undefined ? { exibirDelivery } : {}),
       ...(delivery !== undefined ? { delivery } : {})
     };
@@ -177,6 +190,26 @@ export class LojaV1Controller {
       }
 
       return res.status(200).json(lojaAtualizada);
+    } catch (error: any) {
+      return res.status(500).json({ erro: error.message });
+    }
+  };
+
+  public registrarMetrica = async (req: Request, res: Response): Promise<Response> => {
+    try {
+      const { id } = req.params as unknown as { id: string };
+      const tipo = req.body?.tipo as TipoMetricaLoja | undefined;
+
+      if (!tipo || !TIPOS_METRICA_VALIDOS.includes(tipo)) {
+        return res.status(400).json({ erro: 'Tipo de métrica inválido.' });
+      }
+
+      const registrada = await this.lojaService.registrarMetrica(id, tipo);
+      if (!registrada) {
+        return res.status(404).json({ erro: 'Loja não encontrada.' });
+      }
+
+      return res.status(204).send();
     } catch (error: any) {
       return res.status(500).json({ erro: error.message });
     }

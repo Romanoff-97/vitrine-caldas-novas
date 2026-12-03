@@ -1,6 +1,7 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { ApiService } from '../../services/api.service';
+import { SeoService } from '../../services/seo.service';
 import { Loja } from '../../models/loja.interface';
 import { Feira } from '../../models/feira.interface';
 import {
@@ -29,6 +30,7 @@ export class LojasComponent implements OnInit {
   public loading: boolean = true;
 
   private apiService = inject(ApiService);
+  private seoService = inject(SeoService);
   private route = inject(ActivatedRoute);
 
   ngOnInit() {
@@ -38,6 +40,10 @@ export class LojasComponent implements OnInit {
       this.apiService.getFeiraPorId(feiraId).subscribe({
         next: (dadosFeira: Feira) => {
           this.feira = dadosFeira;
+          this.seoService.atualizar({
+            titulo: `${dadosFeira.nome} | Vitrine Caldas Novas`,
+            descricao: `${dadosFeira.nome} em Caldas Novas (${dadosFeira.localizacao}). Confira as lojas participantes, horários e contato no WhatsApp.`
+          });
         },
         error: (err) => {
           console.error('Erro ao buscar dados da feira', err);
@@ -127,10 +133,17 @@ export class LojasComponent implements OnInit {
     });
   }
 
-  abrirWhatsApp(numero: string, nomeLoja: string) {
+  abrirWhatsApp(numero: string, nomeLoja: string, lojaId?: string) {
+    if (lojaId) {
+      this.apiService.registrarMetricaLoja(lojaId, 'whatsapp').subscribe({ error: () => {} });
+    }
     const numLimpo = numero.replace(/\D/g, ''); // Tira traços e espaços do numero
     const texto = encodeURIComponent(`Olá! Vi a sua loja (${nomeLoja}) na Vitrine Caldas Novas.`);
     window.open(`https://wa.me/55${numLimpo}?text=${texto}`, '_blank');
+  }
+
+  registrarCliqueInstagram(lojaId: string): void {
+    this.apiService.registrarMetricaLoja(lojaId, 'instagram').subscribe({ error: () => {} });
   }
 
   formatarUrlInstagram(instagram?: string): string {

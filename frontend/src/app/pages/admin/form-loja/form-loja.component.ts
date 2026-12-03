@@ -67,6 +67,7 @@ export class FormLojaComponent implements OnInit {
   form = this.fb.group({
     feira: ['', [Validators.required]],
     nome: ['', [Validators.required, Validators.minLength(2)]],
+    slug: [''],
     categoria: ['', [Validators.required, Validators.minLength(2)]],
     descricao: ['', [Validators.required, Validators.minLength(5)]],
     whatsapp: ['', [Validators.required, Validators.minLength(10)]],
@@ -162,6 +163,7 @@ export class FormLojaComponent implements OnInit {
         this.form.patchValue({
           feira: feiraId,
           nome: loja.nome,
+          slug: loja.slug ?? '',
           categoria: loja.categoria,
           descricao: loja.descricao,
           whatsapp: loja.whatsapp,
@@ -383,6 +385,9 @@ export class FormLojaComponent implements OnInit {
     const formData = new FormData();
     formData.append('feira', this.form.value.feira!);
     formData.append('nome', this.form.value.nome!.trim());
+    if (this.form.value.slug?.trim()) {
+      formData.append('slug', this.form.value.slug.trim());
+    }
     formData.append('categoria', this.form.value.categoria!.trim());
     formData.append('descricao', this.form.value.descricao!.trim());
     formData.append('whatsapp', this.form.value.whatsapp!.trim());
@@ -579,6 +584,27 @@ export class FormLojaComponent implements OnInit {
         this.excluindo = false;
         this.mensagemErro = err?.error?.erro || 'Erro ao excluir loja. Tente novamente.';
       }
+    });
+  }
+
+  linkCopiado: boolean = false;
+
+  get linkPublicoPreview(): string {
+    const slugOuId = this.form.controls.slug.value?.trim() || this.lojaId || '';
+    if (!slugOuId) return '';
+    return `${window.location.origin}/loja/${slugOuId}`;
+  }
+
+  copiarLinkLoja(): void {
+    const link = this.linkPublicoPreview;
+    if (!link) return;
+    navigator.clipboard.writeText(link).then(() => {
+      this.linkCopiado = true;
+      setTimeout(() => {
+        this.linkCopiado = false;
+      }, 2500);
+    }).catch((err) => {
+      console.error('Erro ao copiar link', err);
     });
   }
 

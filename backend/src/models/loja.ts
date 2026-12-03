@@ -13,8 +13,18 @@ export interface IItinerarioParada {
   mapsUrl?: string;
 }
 
+export interface IMetricasLoja {
+  visualizacoes: number;
+  cliquesWhatsapp: number;
+  cliquesInstagram: number;
+  cliquesMaps: number;
+}
+
+export type TipoMetricaLoja = 'visualizacao' | 'whatsapp' | 'instagram' | 'maps';
+
 export interface ILoja extends Document {
   nome: string;
+  slug?: string;
   categoria: string;
   descricao: string;
   whatsapp: string;
@@ -26,6 +36,7 @@ export interface ILoja extends Document {
   itinerario?: IItinerarioParada[];
   galeria?: IProdutoFoto[];
   diasFuncionamento: number[];
+  metricas?: IMetricasLoja;
   feira: mongoose.Types.ObjectId; // Referência direta (Relacionamento)
 }
 
@@ -33,6 +44,7 @@ export interface ILoja extends Document {
 const LojaSchema: Schema = new Schema(
   {
     nome: { type: String, required: true },
+    slug: { type: String, required: false, unique: true, sparse: true, trim: true, lowercase: true },
     categoria: { type: String, required: true },
     descricao: { type: String, required: true },
     whatsapp: { type: String, required: true },
@@ -56,6 +68,12 @@ const LojaSchema: Schema = new Schema(
       }
     ],
     diasFuncionamento: { type: [Number], required: true },
+    metricas: {
+      visualizacoes: { type: Number, default: 0 },
+      cliquesWhatsapp: { type: Number, default: 0 },
+      cliquesInstagram: { type: Number, default: 0 },
+      cliquesMaps: { type: Number, default: 0 }
+    },
     feira: { type: Schema.Types.ObjectId, ref: 'Feira', required: true } // OCP: Referenciando a Feira sem acoplar a classe
   },
   { 

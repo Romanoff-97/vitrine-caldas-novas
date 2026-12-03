@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { FeiraV1Controller } from './controllers/feira-v1.controller';
 import { LojaV1Controller } from './controllers/loja-v1.controller';
+import { SitemapV1Controller } from './controllers/sitemap-v1.controller';
 import {
   authMiddleware,
   compararChavesComSeguranca,
@@ -11,6 +12,7 @@ import { upload } from './config/upload';
 const router = Router();
 const feiraController = new FeiraV1Controller();
 const lojaController = new LojaV1Controller();
+const sitemapController = new SitemapV1Controller();
 
 /**
  * Endpoint para validação prévia de chave administrativa.
@@ -48,5 +50,11 @@ router.delete('/lojas/:id', authMiddleware, lojaController.excluir);
 router.post('/lojas/:id/galeria', authMiddleware, upload.array('fotos', 6), lojaController.adicionarFotosGaleria);
 router.delete('/lojas/:id/galeria/*publicId', authMiddleware, lojaController.removerFotoGaleria);
 router.delete('/lojas/:id/galeria', authMiddleware, lojaController.removerFotoGaleria);
+
+// Rota pública leve para registro de métricas (visualizações e cliques)
+router.post('/lojas/:id/metrica', lojaController.registrarMetrica);
+
+// Sitemap dinâmico para indexação no Google
+router.get('/sitemap.xml', sitemapController.gerarSitemap);
 
 export default router;
