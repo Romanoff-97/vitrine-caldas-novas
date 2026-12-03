@@ -76,44 +76,96 @@
   @if (loading) {
   <p class="text-gray-500 text-center py-6" aria-live="polite">Carregando lojas...</p>
   } @else {
-  @if (categoriasDisponiveis.length > 1) {
-  <nav aria-label="Filtrar lojas por categoria" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 shrink-0">
-    <button type="button" (click)="selecionarCategoria('')" [attr.aria-pressed]="categoriaSelecionada === ''"
-      class="px-3.5 py-2 rounded-full text-xs font-bold border whitespace-nowrap transition-all cursor-pointer shrink-0 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-      [class.bg-emerald-600]="categoriaSelecionada === ''"
-      [class.text-white]="categoriaSelecionada === ''"
-      [class.border-emerald-600]="categoriaSelecionada === ''"
-      [class.shadow-xs]="categoriaSelecionada === ''"
-      [class.bg-white]="categoriaSelecionada !== ''"
-      [class.text-slate-700]="categoriaSelecionada !== ''"
-      [class.border-slate-200]="categoriaSelecionada !== ''"
-      [class.hover:border-emerald-400]="categoriaSelecionada !== ''">
-      Todas ({{ lojas.length }})
-    </button>
+  @if (lojas.length > 0) {
+  <div class="flex items-center justify-between gap-2 shrink-0">
+    @if (categoriasDisponiveis.length > 1) {
+    <nav aria-label="Filtrar lojas por categoria" class="flex-1 min-w-0 flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
+      <button type="button" (click)="selecionarCategoria('')" [attr.aria-pressed]="categoriaSelecionada === ''"
+        class="px-3.5 py-2 rounded-full text-xs font-bold border whitespace-nowrap transition-all cursor-pointer shrink-0 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+        [class.bg-emerald-600]="categoriaSelecionada === ''"
+        [class.text-white]="categoriaSelecionada === ''"
+        [class.border-emerald-600]="categoriaSelecionada === ''"
+        [class.shadow-xs]="categoriaSelecionada === ''"
+        [class.bg-white]="categoriaSelecionada !== ''"
+        [class.text-slate-700]="categoriaSelecionada !== ''"
+        [class.border-slate-200]="categoriaSelecionada !== ''"
+        [class.hover:border-emerald-400]="categoriaSelecionada !== ''">
+        Todas ({{ lojas.length }})
+      </button>
 
-    @for (cat of categoriasDisponiveis; track $index) {
-    <button type="button" (click)="selecionarCategoria(cat.valor)"
-      [attr.aria-pressed]="categoriaSelecionada === cat.valor"
-      class="px-3.5 py-2 rounded-full text-xs font-bold border whitespace-nowrap transition-all cursor-pointer shrink-0 flex items-center gap-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-      [class.bg-emerald-600]="categoriaSelecionada === cat.valor"
-      [class.text-white]="categoriaSelecionada === cat.valor"
-      [class.border-emerald-600]="categoriaSelecionada === cat.valor"
-      [class.shadow-xs]="categoriaSelecionada === cat.valor"
-      [class.bg-white]="categoriaSelecionada !== cat.valor"
-      [class.text-slate-700]="categoriaSelecionada !== cat.valor"
-      [class.border-slate-200]="categoriaSelecionada !== cat.valor"
-      [class.hover:border-emerald-400]="categoriaSelecionada !== cat.valor">
-      <span aria-hidden="true">{{ cat.icone }}</span>
-      <span>{{ cat.label }}</span>
-    </button>
+      @for (cat of categoriasDisponiveis; track $index) {
+      <button type="button" (click)="selecionarCategoria(cat.valor)"
+        [attr.aria-pressed]="categoriaSelecionada === cat.valor"
+        class="px-3.5 py-2 rounded-full text-xs font-bold border whitespace-nowrap transition-all cursor-pointer shrink-0 flex items-center gap-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+        [class.bg-emerald-600]="categoriaSelecionada === cat.valor"
+        [class.text-white]="categoriaSelecionada === cat.valor"
+        [class.border-emerald-600]="categoriaSelecionada === cat.valor"
+        [class.shadow-xs]="categoriaSelecionada === cat.valor"
+        [class.bg-white]="categoriaSelecionada !== cat.valor"
+        [class.text-slate-700]="categoriaSelecionada !== cat.valor"
+        [class.border-slate-200]="categoriaSelecionada !== cat.valor"
+        [class.hover:border-emerald-400]="categoriaSelecionada !== cat.valor">
+        <span aria-hidden="true">{{ cat.icone }}</span>
+        <span>{{ cat.label }}</span>
+      </button>
+      }
+    </nav>
+    } @else {
+    <div></div>
     }
-  </nav>
+
+    <!-- Botão de Ordenação -->
+    <div class="relative shrink-0" (click)="$event.stopPropagation()">
+      <button type="button" (click)="alternarMenuOrdenacao($event)"
+        [attr.aria-expanded]="menuOrdenacaoAberto"
+        aria-haspopup="menu"
+        aria-label="Ordenar lista de lojas"
+        title="Ordenar lojas"
+        class="p-2 rounded-xl border transition-all cursor-pointer flex items-center justify-center shadow-2xs focus:outline-none focus:ring-2 focus:ring-emerald-500"
+        [class.bg-emerald-50]="ordenacaoSelecionada !== 'padrao'"
+        [class.border-emerald-500]="ordenacaoSelecionada !== 'padrao'"
+        [class.text-emerald-700]="ordenacaoSelecionada !== 'padrao'"
+        [class.bg-white]="ordenacaoSelecionada === 'padrao'"
+        [class.border-slate-200]="ordenacaoSelecionada === 'padrao'"
+        [class.text-slate-600]="ordenacaoSelecionada === 'padrao'"
+        [class.hover:border-emerald-400]="ordenacaoSelecionada === 'padrao'">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"
+          class="w-4 h-4" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round"
+            d="M3 7.5 7.5 3m0 0L12 7.5M7.5 3v13.5m13.5 0L16.5 21m0 0L12 16.5m4.5 4.5V7.5" />
+        </svg>
+      </button>
+
+      @if (menuOrdenacaoAberto) {
+      <div role="menu" aria-label="Opções de ordenação"
+        class="absolute right-0 mt-1.5 w-48 bg-white rounded-xl shadow-lg border border-slate-200 py-1.5 z-20">
+        @for (opcao of opcoesOrdenacao; track $index) {
+        <button type="button" role="menuitemradio" [attr.aria-checked]="ordenacaoSelecionada === opcao.valor"
+          (click)="selecionarOrdenacao(opcao.valor)"
+          class="w-full px-3.5 py-2 text-left text-xs font-semibold flex items-center justify-between gap-2 transition-colors cursor-pointer"
+          [class.bg-emerald-50]="ordenacaoSelecionada === opcao.valor"
+          [class.text-emerald-700]="ordenacaoSelecionada === opcao.valor"
+          [class.text-slate-700]="ordenacaoSelecionada !== opcao.valor"
+          [class.hover:bg-slate-50]="ordenacaoSelecionada !== opcao.valor">
+          <span class="flex items-center gap-2">
+            <span aria-hidden="true">{{ opcao.icone }}</span>
+            <span>{{ opcao.label }}</span>
+          </span>
+          @if (ordenacaoSelecionada === opcao.valor) {
+          <span class="text-emerald-600 font-bold" aria-hidden="true">✓</span>
+          }
+        </button>
+        }
+      </div>
+      }
+    </div>
+  </div>
   }
 
   @for (loja of lojasFiltradas; track $index) {
   <article
     class="bg-white p-4 md:p-5 rounded-2xl shadow-sm border border-gray-100 flex flex-col gap-3 hover:shadow-md transition-shadow">
-    <a [routerLink]="['/feira', feira?.slug || feira?._id || loja.feira, loja.slug || loja._id]"
+    <a [routerLink]="['/', feira?.slug || feira?._id || loja.feira, loja.slug || loja._id]"
       class="flex flex-col gap-3 group focus:outline-none focus:ring-2 focus:ring-emerald-500 rounded-xl cursor-pointer">
       <div class="flex gap-4 items-center">
         <div

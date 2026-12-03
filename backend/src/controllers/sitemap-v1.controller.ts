@@ -27,7 +27,7 @@ export class SitemapV1Controller {
         mapaFeirasSlug.set(String(feira._id), feiraIdentificador);
         const ultimaModificacao = this.formatarDataIso((feira as { updatedAt?: Date }).updatedAt);
         urls.push(
-          this.montarEntradaUrl(`${baseUrl}/feira/${feiraIdentificador}`, ultimaModificacao, 'daily', '0.8')
+          this.montarEntradaUrl(`${baseUrl}/${feiraIdentificador}`, ultimaModificacao, 'daily', '0.8')
         );
       }
 
@@ -36,7 +36,7 @@ export class SitemapV1Controller {
         const feiraIdentificador = mapaFeirasSlug.get(String(loja.feira)) || String(loja.feira);
         const ultimaModificacao = this.formatarDataIso((loja as { updatedAt?: Date }).updatedAt);
         urls.push(
-          this.montarEntradaUrl(`${baseUrl}/feira/${feiraIdentificador}/${lojaIdentificador}`, ultimaModificacao, 'weekly', '0.9')
+          this.montarEntradaUrl(`${baseUrl}/${feiraIdentificador}/${lojaIdentificador}`, ultimaModificacao, 'weekly', '0.9')
         );
       }
 

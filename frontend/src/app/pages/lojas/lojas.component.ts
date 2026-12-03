@@ -11,13 +11,23 @@ import {
   obterIconeCategoria
 } from '../../constants/categorias-loja.constant';
 
+export type TipoOrdenacaoLojas = 'padrao' | 'nome_asc' | 'nome_desc' | 'populares';
+
+export interface OpcaoOrdenacaoLojas {
+  valor: TipoOrdenacaoLojas;
+  label: string;
+  icone: string;
+}
+
 @Component({
   selector: 'app-lojas',
   standalone: true,
   imports: [RouterModule],
   templateUrl: './lojas.component.html',
   host: {
-    class: 'flex flex-col flex-1 min-h-0'
+    class: 'flex flex-col flex-1 min-h-0',
+    '(document:click)': 'fecharMenuOrdenacao()',
+    '(document:keydown.escape)': 'fecharMenuOrdenacao()'
   }
 })
 export class LojasComponent implements OnInit {
@@ -27,7 +37,16 @@ export class LojasComponent implements OnInit {
   categoriasDisponiveis: CategoriaLojaOption[] = [];
   termoBusca: string = '';
   categoriaSelecionada: string = '';
+  ordenacaoSelecionada: TipoOrdenacaoLojas = 'padrao';
+  menuOrdenacaoAberto: boolean = false;
   public loading: boolean = true;
+
+  readonly opcoesOrdenacao: readonly OpcaoOrdenacaoLojas[] = [
+    { valor: 'padrao', label: 'Padrão', icone: '✨' },
+    { valor: 'nome_asc', label: 'Nome (A → Z)', icone: '🔤' },
+    { valor: 'nome_desc', label: 'Nome (Z → A)', icone: '🔡' },
+    { valor: 'populares', label: 'Mais populares', icone: '🔥' }
+  ];
 
   private apiService = inject(ApiService);
   private seoService = inject(SeoService);
@@ -79,9 +98,25 @@ export class LojasComponent implements OnInit {
     this.aplicarFiltros();
   }
 
+  alternarMenuOrdenacao(evento: Event): void {
+    evento.stopPropagation();
+    this.menuOrdenacaoAberto = !this.menuOrdenacaoAberto;
+  }
+
+  fecharMenuOrdenacao(): void {
+    this.menuOrdenacaoAberto = false;
+  }
+
+  selecionarOrdenacao(tipo: TipoOrdenacaoLojas): void {
+    this.ordenacaoSelecionada = tipo;
+    this.menuOrdenacaoAberto = false;
+    this.aplicarFiltros();
+  }
+
   limparFiltros(): void {
     this.termoBusca = '';
     this.categoriaSelecionada = '';
+    this.ordenacaoSelecionada = 'padrao';
     this.aplicarFiltros();
   }
 
@@ -120,7 +155,7 @@ export class LojasComponent implements OnInit {
     const termo = normalizarTextoBusca(this.termoBusca);
     const categoriaAtiva = normalizarTextoBusca(this.categoriaSelecionada);
 
-    this.lojasFiltradas = this.lojas.filter((loja) => {
+    const filtradas = this.lojas.filter((loja) => {
       const correspondeCategoria = !categoriaAtiva ||
         normalizarTextoBusca(loja.categoria) === categoriaAtiva;
 
@@ -131,6 +166,23 @@ export class LojasComponent implements OnInit {
         normalizarTextoBusca(loja.categoria).includes(termo) ||
         normalizarTextoBusca(loja.descricao).includes(termo);
     });
+
+    this.lojasFiltradas = this.ordenarLista(filtradas);
+  }
+
+  private ordenarLista(lista: Loja[]): Loja[] {
+    if (this.ordenacaoSelecionada === 'padrao') {
+      return lista;
+    }
+
+    const copia = [...lista];
+    if (this.ordenacaoSelecionada === 'nome_asc') {
+      return copia.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR', { sensitivity: 'base' }));
+    }
+    if (this.ordenacaoSelecionada === 'nome_desc') {
+      return copia.sort((a, b) => b.nome.localeCompare(a.nome, 'pt-BR', { sensitivity: 'base' }));
+    }
+    return copia.sort((a, b) => (b.metricas?.visualizacoes ?? 0) - (a.metricas?.visualizacoes ?? 0));
   }
 
   abrirWhatsApp(numero: string, nomeLoja: string, lojaId?: string) {

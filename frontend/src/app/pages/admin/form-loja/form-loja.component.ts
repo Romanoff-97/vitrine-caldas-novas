@@ -593,7 +593,7 @@ export class FormLojaComponent implements OnInit {
     const slugOuId = this.form.controls.slug.value?.trim() || this.lojaId || '';
     const feiraSlugOuId = this.feiraSelecionada?.slug || this.feiraSelecionada?._id || this.form.controls.feira.value || '';
     if (!slugOuId || !feiraSlugOuId) return '';
-    return `${window.location.origin}/feira/${feiraSlugOuId}/${slugOuId}`;
+    return `${window.location.origin}/${feiraSlugOuId}/${slugOuId}`;
   }
 
   copiarLinkLoja(): void {

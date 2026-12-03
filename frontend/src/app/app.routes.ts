@@ -15,15 +15,19 @@ export const routes: Routes = [
     component: LayoutConsumidorComponent,
     children: [
       { path: '', component: HomeComponent },
-      { path: 'feira/:id', component: LojasComponent },
-      { path: 'feira/:feiraId/:id', component: PerfilLojaComponent },
-      { path: 'loja/:id', component: PerfilLojaComponent },
       { path: 'admin/login', component: AdminLoginComponent },
       { path: 'admin', component: AdminDashboardComponent, canActivate: [adminAuthGuard] },
       { path: 'admin/feira/nova', component: FormFeiraComponent, canActivate: [adminAuthGuard] },
       { path: 'admin/feira/:id/editar', component: FormFeiraComponent, canActivate: [adminAuthGuard] },
       { path: 'admin/loja/nova', component: FormLojaComponent, canActivate: [adminAuthGuard] },
-      { path: 'admin/loja/:id/editar', component: FormLojaComponent, canActivate: [adminAuthGuard] }
+      { path: 'admin/loja/:id/editar', component: FormLojaComponent, canActivate: [adminAuthGuard] },
+      // Rotas legadas mantidas para retrocompatibilidade
+      { path: 'feira/:id', component: LojasComponent },
+      { path: 'feira/:feiraId/:id', component: PerfilLojaComponent },
+      { path: 'loja/:id', component: PerfilLojaComponent },
+      // Rotas limpas na raiz (/:feiraSlug e /:feiraSlug/:lojaSlug)
+      { path: ':id', component: LojasComponent },
+      { path: ':feiraId/:id', component: PerfilLojaComponent }
     ]
   },
   { path: '**', redirectTo: '' }
